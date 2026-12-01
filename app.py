@@ -137,6 +137,11 @@ def speak_text(text, gtts_lang):
 camera_photo = st.camera_input(t["camera_label"])
 
 if camera_photo is not None:
+  import streamlit.components.v1 as components
+
+camera_photo = st.camera_input(t["camera_label"])
+
+if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
     frame = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
 
@@ -182,3 +187,15 @@ if camera_photo is not None:
     # ୧ ସେକେଣ୍ଡ୍ ଗ୍ୟାପ୍
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
+
+    # ଭଏସ୍ ସରିବା ପରେ (ପ୍ରାୟ ୫ ସେକେଣ୍ଡ୍ ପରେ) ଆପେଆପ୍ ରିଫ୍ରେଶ୍ ହେବ
+    components.html(
+        """
+        <script>
+            setTimeout(function() {
+                window.parent.location.reload();
+            }, 5000);
+        </script>
+        """,
+        height=0,
+    )
