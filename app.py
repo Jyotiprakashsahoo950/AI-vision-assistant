@@ -1,9 +1,10 @@
-import time
 import io
+import time
 import cv2
 import numpy as np
-import streamlit as st
 from PIL import Image
+import streamlit as st
+import streamlit.components.v1 as components
 from ultralytics import YOLO
 from gtts import gTTS
 
@@ -12,10 +13,11 @@ st.set_page_config(page_title="AI Vision Assistant", layout="centered")
 KNOWN_WIDTH = 50.0      # cm
 KNOWN_DISTANCE = 100.0  # cm
 
+# ଭାଷା ଅନୁସାରେ ଲେଖା ଓ ସୁରକ୍ଷିତ gTTS language code
 TRANSLATIONS = {
-   "ଓଡ଼ିଆ": {
+    "ଓଡ଼ିଆ": {
         "title": "AI ଦୃଷ୍ଟି ସହାୟକ (AI Vision Assistant)",
-        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଭଏସ୍‌ରେ ଶୁଣାଯିବ।",
+        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ସ୍ପଷ୍ଟ ଭଏସ୍‌ରେ ସୂଚନା ଆସିବ ଏବଂ ୧୦ ସେକେଣ୍ଡ୍ ପରେ ପେଜ୍ ରିଫ୍ରେଶ୍ ହେବ।",
         "camera_label": "କ୍ୟାମେରା - ଫଟୋ ନେବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ",
         "gtts_lang": "hi",
         "no_road": "ଆଗରେ ସ୍ପଷ୍ଟ ରାସ୍ତା ନାହିଁ",
@@ -30,7 +32,7 @@ TRANSLATIONS = {
     },
     "English": {
         "title": "AI Vision Assistant",
-        "guide": "Open the camera and take a photo. Road and object info will be spoken after 1 second.",
+        "guide": "Open the camera and take a photo. Voice guidance plays after 1 second, and the page refreshes after 10 seconds.",
         "camera_label": "Camera - Click to Take Photo",
         "gtts_lang": "en",
         "no_road": "No clear road ahead",
@@ -45,7 +47,7 @@ TRANSLATIONS = {
     },
     "हिन्दी": {
         "title": "AI दृष्टि सहायक (AI Vision Assistant)",
-        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद रास्ता और वस्तुओं की जानकारी आवाज में सुनाई देगी।",
+        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद स्पष्ट आवाज सुनाई देगी और 10 सेकंड बाद पेज रिफ्रेश होगा।",
         "camera_label": "कैमरा - फोटो लेने के लिए क्लिक करें",
         "gtts_lang": "hi",
         "no_road": "आगे साफ रास्ता नहीं है",
@@ -75,22 +77,30 @@ OBJECT_NAMES = {
     "cell phone": {"English": "cell phone", "ଓଡ଼ିଆ": "ମୋବାଇଲ୍", "हिन्दी": "मोबाइल"},
 }
 
+
 @st.cache_resource
 def load_model():
     return YOLO("yolov8n.pt")
 
+
 model = load_model()
 
-selected_lang = st.selectbox("Language / ଭାଷା / भाषा", ["ଓଡ଼ିଆ", "English", "हिन्दी"])
+selected_lang = st.selectbox(
+    "Language / ଭାଷା / भाषा",
+    ["ଓଡ଼ିଆ", "English", "हिन्दी"],
+    key="language_selector",
+)
 t = TRANSLATIONS[selected_lang]
 
 st.title(t["title"])
 st.caption(t["guide"])
 
+
 def get_localized_object_name(label, lang):
     if label in OBJECT_NAMES:
         return OBJECT_NAMES[label].get(lang, label)
     return label
+
 
 def detect_road_directions(frame, lang_pack):
     h, w, _ = frame.shape
@@ -101,8 +111,8 @@ def detect_road_directions(frame, lang_pack):
 
     third = w // 3
     left_edge = np.mean(edges[:, 0:third] > 0)
-    center_edge = np.mean(edges[:, third:2*third] > 0)
-    right_edge = np.mean(edges[:, 2*third:w] > 0)
+    center_edge = np.mean(edges[:, third:2 * third] > 0)
+    right_edge = np.mean(edges[:, 2 * third:w] > 0)
 
     threshold = 0.14
     open_dirs = []
@@ -127,17 +137,16 @@ def detect_road_directions(frame, lang_pack):
         )
     return lang_pack["all_dir"]
 
+
 def speak_text(text, gtts_lang):
-    tts = gTTS(text=text, lang=gtts_lang)
+    tts = gTTS(text=text, lang=gtts_lang, slow=False)
     buf = io.BytesIO()
     tts.write_to_fp(buf)
     buf.seek(0)
     st.audio(buf, format="audio/mp3", autoplay=True)
 
 
-if camera_photo is not None:
-  import streamlit.components.v1 as components
-
+# କେବଳ ଗୋଟିଏ camera widget ଓ unique key
 camera_photo = st.camera_input(t["camera_label"], key="vision_camera_input")
 
 if camera_photo is not None:
@@ -179,21 +188,25 @@ if camera_photo is not None:
     if detected_items:
         st.write(f"**{t['objects_label']}** {', '.join(detected_items)}")
 
-    message = road_info
-    if detected_items:
-        message += "। " + "। ".join(detected_items[:3])
+    # ସ୍ପଷ୍ଟ ଭଏସ୍ ପାଇଁ ବିରାମ (pause) ସହିତ ସନ୍ଦେଶ
+    spoken_parts = [road_info] + detected_items[:3]
+    message = ". ".join(spoken_parts)
 
     # ୧ ସେକେଣ୍ଡ୍ ଗ୍ୟାପ୍
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
 
-    # ଭଏସ୍ ସରିବା ପରେ (ପ୍ରାୟ ୫ ସେକେଣ୍ଡ୍ ପରେ) ଆପେଆପ୍ ରିଫ୍ରେଶ୍ ହେବ
+    # ୧୦ ସେକେଣ୍ଡ୍ (10000 ms) ପରେ ପେଜ୍ ରିଫ୍ରେଶ୍ ହେବ
     components.html(
         """
         <script>
             setTimeout(function() {
-                window.parent.location.reload();
-            }, 5000);
+                try {
+                    window.parent.location.reload();
+                } catch (e) {
+                    window.location.reload();
+                }
+            }, 10000);
         </script>
         """,
         height=0,
