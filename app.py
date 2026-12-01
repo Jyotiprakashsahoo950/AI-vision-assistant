@@ -139,7 +139,7 @@ camera_photo = st.camera_input(t["camera_label"])
 if camera_photo is not None:
   import streamlit.components.v1 as components
 
-camera_photo = st.camera_input(t["camera_label"])
+camera_photo = st.camera_input(t["camera_label"], key="vision_camera_input")
 
 if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
