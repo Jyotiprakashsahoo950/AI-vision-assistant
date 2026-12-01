@@ -13,11 +13,11 @@ KNOWN_WIDTH = 50.0      # cm
 KNOWN_DISTANCE = 100.0  # cm
 
 TRANSLATIONS = {
-    "ଓଡ଼ିଆ": {
+   "ଓଡ଼ିଆ": {
         "title": "AI ଦୃଷ୍ଟି ସହାୟକ (AI Vision Assistant)",
         "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଭଏସ୍‌ରେ ଶୁଣାଯିବ।",
         "camera_label": "କ୍ୟାମେରା - ଫଟୋ ନେବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ",
-        "gtts_lang": "or",
+        "gtts_lang": "hi",
         "no_road": "ଆଗରେ ସ୍ପଷ୍ଟ ରାସ୍ତା ନାହିଁ",
         "straight": "ଆଗରେ ସିଧା ରାସ୍ତା ଅଛି",
         "single_dir": "ରାସ୍ତା {d1} ପଟକୁ ଅଛି",
