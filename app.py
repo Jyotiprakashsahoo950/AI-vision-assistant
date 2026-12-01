@@ -146,8 +146,11 @@ def speak_text(text, gtts_lang):
     st.audio(buf, format="audio/mp3", autoplay=True)
 
 
-# କେବଳ ଗୋଟିଏ camera widget ଓ unique key
-camera_photo = st.camera_input(t["camera_label"], key="vision_camera_input")
+if "camera_key_id" not in st.session_state:
+    st.session_state.camera_key_id = 0
+
+camera_key = f"vision_camera_input_{st.session_state.camera_key_id}"
+camera_photo = st.camera_input(t["camera_label"], key=camera_key)
 
 if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
@@ -188,7 +191,6 @@ if camera_photo is not None:
     if detected_items:
         st.write(f"**{t['objects_label']}** {', '.join(detected_items)}")
 
-    # ସ୍ପଷ୍ଟ ଭଏସ୍ ପାଇଁ ବିରାମ (pause) ସହିତ ସନ୍ଦେଶ
     spoken_parts = [road_info] + detected_items[:3]
     message = ". ".join(spoken_parts)
 
@@ -196,18 +198,7 @@ if camera_photo is not None:
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
 
-    # ୧୦ ସେକେଣ୍ଡ୍ (10000 ms) ପରେ ପେଜ୍ ରିଫ୍ରେଶ୍ ହେବ
-    components.html(
-        """
-        <script>
-            setTimeout(function() {
-                try {
-                    window.parent.location.reload();
-                } catch (e) {
-                    window.location.reload();
-                }
-            }, 10000);
-        </script>
-        """,
-        height=0,
-    )
+    # ୧୦ ସେକେଣ୍ଡ୍ ପରେ କେବଳ କ୍ୟାମେରା ଫଟୋ ରିସେଟ୍ ହେବ (ପୂରା ପେଜ୍ reload ହେବ ନାହିଁ)
+    time.sleep(10)
+    st.session_state.camera_key_id += 1
+    st.rerun()
