@@ -181,7 +181,6 @@ if camera_photo is not None:
                 shown_obj = get_localized_object_name(raw_label, selected_lang)
                 raw_detections.append((dist_int, shown_obj, raw_label))
 
-    # ସବୁଠାରୁ ପାଖ ଜିନିଷକୁ ଆଗ ସଜାଇବା
     raw_detections.sort(key=lambda item: item[0])
 
     detected_items = [
@@ -220,7 +219,7 @@ if camera_photo is not None:
             )
         spoken_parts.extend(detected_items[:3])
 
- message = ". ".join(spoken_parts)
+    message = ". ".join(spoken_parts)
 
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
