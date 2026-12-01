@@ -225,6 +225,11 @@ if camera_photo is not None:
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
 
-    if st.button("ନୂଆ ଫଟୋ / Reset Camera"):
+ if st.button("ନୂଆ ଫଟୋ / Reset Camera"):
         st.session_state.camera_key_id += 1
         st.rerun()
+
+    # ଭଏସ୍ ସରିବା ପରେ ୧୦ ସେକେଣ୍ଡ୍ ଅପେକ୍ଷା କରି ଆପେଆପ୍ କ୍ୟାମେରା ରିସେଟ୍ ହେବ
+    time.sleep(10)
+    st.session_state.camera_key_id += 1
+    st.rerun()
