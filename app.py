@@ -134,7 +134,6 @@ def speak_text(text, gtts_lang):
     buf.seek(0)
     st.audio(buf, format="audio/mp3", autoplay=True)
 
-camera_photo = st.camera_input(t["camera_label"])
 
 if camera_photo is not None:
   import streamlit.components.v1 as components
