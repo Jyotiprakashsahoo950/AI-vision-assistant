@@ -4,20 +4,19 @@ import cv2
 import numpy as np
 from PIL import Image
 import streamlit as st
-import streamlit.components.v1 as components
 from ultralytics import YOLO
 from gtts import gTTS
 
 st.set_page_config(page_title="AI Vision Assistant", layout="centered")
 
-KNOWN_WIDTH = 50.0      # cm
-KNOWN_DISTANCE = 100.0  # cm
+KNOWN_WIDTH = 50.0        # cm
+KNOWN_DISTANCE = 100.0    # cm
+CLOSE_ALERT_CM = 60       # 60 cm ରୁ କମ୍ ଦୂରତା ଥିଲେ ସତର୍କତା
 
-# ଭାଷା ଅନୁସାରେ ଲେଖା ଓ ସୁରକ୍ଷିତ gTTS language code
 TRANSLATIONS = {
     "ଓଡ଼ିଆ": {
         "title": "AI ଦୃଷ୍ଟି ସହାୟକ (AI Vision Assistant)",
-        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ସ୍ପଷ୍ଟ ଭଏସ୍‌ରେ ସୂଚନା ଆସିବ ଏବଂ ୧୦ ସେକେଣ୍ଡ୍ ପରେ ପେଜ୍ ରିଫ୍ରେଶ୍ ହେବ।",
+        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ସ୍ପଷ୍ଟ ଭଏସ୍‌ରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଆସିବ।",
         "camera_label": "କ୍ୟାମେରା - ଫଟୋ ନେବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ",
         "gtts_lang": "hi",
         "no_road": "ଆଗରେ ସ୍ପଷ୍ଟ ରାସ୍ତା ନାହିଁ",
@@ -27,12 +26,15 @@ TRANSLATIONS = {
         "all_dir": "ରାସ୍ତା ସିଧା, ବାମ ଓ ଡାହାଣ ପଟକୁ ଯାଇଛି",
         "dir_names": {"left": "ବାମ", "straight": "ସିଧା", "right": "ଡାହାଣ"},
         "object_fmt": "{obj} {dist} ସେଣ୍ଟିମିଟର ଦୂରରେ ଅଛି",
-        "road_label": "ରାସ୍ତା:",
-        "objects_label": "ଜିନିଷ:",
+        "close_warn": "ସାବଧାନ! {obj} ବହୁତ ପାଖରେ {dist} ସେଣ୍ଟିମିଟର ଦୂରରେ ଅଛି",
+        "road_label": "ଦିଗ / ରାସ୍ତା",
+        "objects_label": "ଚିହ୍ନଟ ଜିନିଷ",
+        "nearest_label": "ସବୁଠାରୁ ପାଖ",
+        "no_objects": "ଆଗରେ କୌଣସି ଜିନିଷ ଚିହ୍ନଟ ହୋଇନାହିଁ",
     },
     "English": {
         "title": "AI Vision Assistant",
-        "guide": "Open the camera and take a photo. Voice guidance plays after 1 second, and the page refreshes after 10 seconds.",
+        "guide": "Open the camera and take a photo. Clear voice guidance for path and nearby objects plays after 1 second.",
         "camera_label": "Camera - Click to Take Photo",
         "gtts_lang": "en",
         "no_road": "No clear road ahead",
@@ -42,12 +44,15 @@ TRANSLATIONS = {
         "all_dir": "Road goes straight, left, and right",
         "dir_names": {"left": "left", "straight": "straight", "right": "right"},
         "object_fmt": "{obj} at {dist} cm",
-        "road_label": "Road:",
-        "objects_label": "Objects:",
+        "close_warn": "Alert! {obj} is very close at {dist} cm",
+        "road_label": "Path / Direction",
+        "objects_label": "Detected Objects",
+        "nearest_label": "Nearest Object",
+        "no_objects": "No objects detected ahead",
     },
     "हिन्दी": {
         "title": "AI दृष्टि सहायक (AI Vision Assistant)",
-        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद स्पष्ट आवाज सुनाई देगी और 10 सेकंड बाद पेज रिफ्रेश होगा।",
+        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद रास्ता और वस्तुओं की स्पष्ट आवाज सुनाई देगी।",
         "camera_label": "कैमरा - फोटो लेने के लिए क्लिक करें",
         "gtts_lang": "hi",
         "no_road": "आगे साफ रास्ता नहीं है",
@@ -57,8 +62,11 @@ TRANSLATIONS = {
         "all_dir": "रास्ता सीधा, बाएं और दाएं जाता है",
         "dir_names": {"left": "बाएं", "straight": "सीधा", "right": "दाएं"},
         "object_fmt": "{obj} {dist} सेंटीमीटर दूर है",
-        "road_label": "रास्ता:",
-        "objects_label": "वस्तुएं:",
+        "close_warn": "सावधान! {obj} बहुत पास {dist} सेंटीमीटर दूर है",
+        "road_label": "दिशा / रास्ता",
+        "objects_label": "पहचानी गई वस्तुएं",
+        "nearest_label": "सबसे पास",
+        "no_objects": "आगे कोई वस्तु नहीं मिली",
     },
 }
 
@@ -114,7 +122,7 @@ def detect_road_directions(frame, lang_pack):
     center_edge = np.mean(edges[:, third:2 * third] > 0)
     right_edge = np.mean(edges[:, 2 * third:w] > 0)
 
-    threshold = 0.14
+    threshold = 0.20
     open_dirs = []
     if left_edge < threshold:
         open_dirs.append("left")
@@ -156,10 +164,10 @@ if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
     frame = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
 
-    results = model(frame)
+    results = model(frame, conf=0.45)
     annotated_frame = results[0].plot()
 
-    detected_items = []
+    raw_detections = []
     for r in results:
         for box in r.boxes:
             x1, y1, x2, y2 = box.xyxy[0].tolist()
@@ -167,38 +175,56 @@ if camera_photo is not None:
             if w_box > 0:
                 focal_length = (KNOWN_DISTANCE * KNOWN_WIDTH) / KNOWN_WIDTH
                 distance = (KNOWN_WIDTH * focal_length) / w_box
+                dist_int = max(1, int(distance))
                 cls_id = int(box.cls[0])
                 raw_label = model.names[cls_id]
                 shown_obj = get_localized_object_name(raw_label, selected_lang)
-                dist_int = int(distance)
-                detected_items.append(
-                    t["object_fmt"].format(obj=shown_obj, dist=dist_int)
-                )
-                cv2.putText(
-                    annotated_frame,
-                    f"{raw_label}: {dist_int} cm",
-                    (int(x1), max(20, int(y1) - 10)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (0, 255, 0),
-                    2,
-                )
+                raw_detections.append((dist_int, shown_obj, raw_label))
+
+    # ସବୁଠାରୁ ପାଖ ଜିନିଷକୁ ଆଗ ସଜାଇବା
+    raw_detections.sort(key=lambda item: item[0])
+
+    detected_items = [
+        t["object_fmt"].format(obj=obj_name, dist=dist_val)
+        for dist_val, obj_name, _ in raw_detections
+    ]
 
     road_info = detect_road_directions(frame, t)
 
     st.image(cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB), channels="RGB")
-    st.write(f"**{t['road_label']}** {road_info}")
-    if detected_items:
-        st.write(f"**{t['objects_label']}** {', '.join(detected_items)}")
 
-    spoken_parts = [road_info] + detected_items[:3]
+    col1, col2 = st.columns(2)
+    with col1:
+        st.metric(label=t["objects_label"], value=len(raw_detections))
+    with col2:
+        nearest_text = (
+            f"{raw_detections[0][1]} ({raw_detections[0][0]} cm)"
+            if raw_detections
+            else "-"
+        )
+        st.metric(label=t["nearest_label"], value=nearest_text)
+
+    st.info(f"**{t['road_label']}:** {road_info}")
+
+    if detected_items:
+        st.success(f"**{t['objects_label']}:** " + ", ".join(detected_items))
+    else:
+        st.write(t["no_objects"])
+
+    spoken_parts = [road_info]
+    if raw_detections:
+        closest_dist, closest_obj, _ = raw_detections[0]
+        if closest_dist <= CLOSE_ALERT_CM:
+            spoken_parts.append(
+                t["close_warn"].format(obj=closest_obj, dist=closest_dist)
+            )
+        spoken_parts.extend(detected_items[:3])
+
     message = ". ".join(spoken_parts)
 
-    # ୧ ସେକେଣ୍ଡ୍ ଗ୍ୟାପ୍
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
 
-    # ୧୦ ସେକେଣ୍ଡ୍ ପରେ କେବଳ କ୍ୟାମେରା ଫଟୋ ରିସେଟ୍ ହେବ (ପୂରା ପେଜ୍ reload ହେବ ନାହିଁ)
-    time.sleep(10)
-    st.session_state.camera_key_id += 1
-    st.rerun()
+    if st.button("ନୂଆ ଫଟୋ / Reset Camera"):
+        st.session_state.camera_key_id += 1
+        st.rerun()
