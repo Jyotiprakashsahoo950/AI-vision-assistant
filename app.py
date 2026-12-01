@@ -8,10 +8,72 @@ from ultralytics import YOLO
 from gtts import gTTS
 
 st.set_page_config(page_title="AI Vision Assistant", layout="centered")
-st.title("AI Vision Assistant")
 
-KNOWN_WIDTH = 50.0      # cm (ଆବଶ୍ୟକ ଅନୁସାରେ ବଦଳାଇବେ)
+KNOWN_WIDTH = 50.0      # cm
 KNOWN_DISTANCE = 100.0  # cm
+
+TRANSLATIONS = {
+    "ଓଡ଼ିଆ": {
+        "title": "AI ଦୃଷ୍ଟି ସହାୟକ (AI Vision Assistant)",
+        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଭଏସ୍‌ରେ ଶୁଣାଯିବ।",
+        "camera_label": "କ୍ୟାମେରା - ଫଟୋ ନେବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ",
+        "gtts_lang": "or",
+        "no_road": "ଆଗରେ ସ୍ପଷ୍ଟ ରାସ୍ତା ନାହିଁ",
+        "straight": "ଆଗରେ ସିଧା ରାସ୍ତା ଅଛି",
+        "single_dir": "ରାସ୍ତା {d1} ପଟକୁ ଅଛି",
+        "two_dir": "ରାସ୍ତା {d1} ଓ {d2} ପଟକୁ ଯାଇଛି",
+        "all_dir": "ରାସ୍ତା ସିଧା, ବାମ ଓ ଡାହାଣ ପଟକୁ ଯାଇଛି",
+        "dir_names": {"left": "ବାମ", "straight": "ସିଧା", "right": "ଡାହାଣ"},
+        "object_fmt": "{obj} {dist} ସେଣ୍ଟିମିଟର ଦୂରରେ ଅଛି",
+        "road_label": "ରାସ୍ତା:",
+        "objects_label": "ଜିନିଷ:",
+    },
+    "English": {
+        "title": "AI Vision Assistant",
+        "guide": "Open the camera and take a photo. Road and object info will be spoken after 1 second.",
+        "camera_label": "Camera - Click to Take Photo",
+        "gtts_lang": "en",
+        "no_road": "No clear road ahead",
+        "straight": "Road is straight ahead",
+        "single_dir": "Road is to the {d1}",
+        "two_dir": "Road goes {d1} and {d2}",
+        "all_dir": "Road goes straight, left, and right",
+        "dir_names": {"left": "left", "straight": "straight", "right": "right"},
+        "object_fmt": "{obj} at {dist} cm",
+        "road_label": "Road:",
+        "objects_label": "Objects:",
+    },
+    "हिन्दी": {
+        "title": "AI दृष्टि सहायक (AI Vision Assistant)",
+        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद रास्ता और वस्तुओं की जानकारी आवाज में सुनाई देगी।",
+        "camera_label": "कैमरा - फोटो लेने के लिए क्लिक करें",
+        "gtts_lang": "hi",
+        "no_road": "आगे साफ रास्ता नहीं है",
+        "straight": "आगे सीधा रास्ता है",
+        "single_dir": "रास्ता {d1} की तरफ है",
+        "two_dir": "रास्ता {d1} और {d2} की तरफ जाता है",
+        "all_dir": "रास्ता सीधा, बाएं और दाएं जाता है",
+        "dir_names": {"left": "बाएं", "straight": "सीधा", "right": "दाएं"},
+        "object_fmt": "{obj} {dist} सेंटीमीटर दूर है",
+        "road_label": "रास्ता:",
+        "objects_label": "वस्तुएं:",
+    },
+}
+
+OBJECT_NAMES = {
+    "person": {"English": "person", "ଓଡ଼ିଆ": "ବ୍ୟକ୍ତି", "हिन्दी": "व्यक्ति"},
+    "car": {"English": "car", "ଓଡ଼ିଆ": "କାର୍", "हिन्दी": "कार"},
+    "motorcycle": {"English": "motorcycle", "ଓଡ଼ିଆ": "ବାଇକ୍", "हिन्दी": "बाइक"},
+    "bicycle": {"English": "bicycle", "ଓଡ଼ିଆ": "ସାଇକେଲ୍", "हिन्दी": "साइकिल"},
+    "bus": {"English": "bus", "ଓଡ଼ିଆ": "ବସ୍", "हिन्दी": "बस"},
+    "truck": {"English": "truck", "ଓଡ଼ିଆ": "ଟ୍ରକ୍", "हिन्दी": "ट्रक"},
+    "dog": {"English": "dog", "ଓଡ଼ିଆ": "କୁକୁର", "हिन्दी": "कुत्ता"},
+    "cat": {"English": "cat", "ଓଡ଼ିଆ": "ବିଲେଇ", "हिन्दी": "बिल्ली"},
+    "chair": {"English": "chair", "ଓଡ଼ିଆ": "ଚେୟାର୍", "हिन्दी": "कुर्सी"},
+    "table": {"English": "table", "ଓଡ଼ିଆ": "ଟେବୁଲ୍", "हिन्दी": "मेज"},
+    "bottle": {"English": "bottle", "ଓଡ଼ିଆ": "ବୋତଲ୍", "हिन्दी": "बोतल"},
+    "cell phone": {"English": "cell phone", "ଓଡ଼ିଆ": "ମୋବାଇଲ୍", "हिन्दी": "मोबाइल"},
+}
 
 @st.cache_resource
 def load_model():
@@ -19,7 +81,18 @@ def load_model():
 
 model = load_model()
 
-def detect_road_directions(frame):
+selected_lang = st.selectbox("Language / ଭାଷା / भाषा", ["ଓଡ଼ିଆ", "English", "हिन्दी"])
+t = TRANSLATIONS[selected_lang]
+
+st.title(t["title"])
+st.caption(t["guide"])
+
+def get_localized_object_name(label, lang):
+    if label in OBJECT_NAMES:
+        return OBJECT_NAMES[label].get(lang, label)
+    return label
+
+def detect_road_directions(frame, lang_pack):
     h, w, _ = frame.shape
     roi = frame[int(h * 0.70):h, 0:w]
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
@@ -40,24 +113,28 @@ def detect_road_directions(frame):
     if right_edge < threshold:
         open_dirs.append("right")
 
+    d_names = lang_pack["dir_names"]
     if not open_dirs:
-        return "No clear road ahead"
+        return lang_pack["no_road"]
     if len(open_dirs) == 1:
         if open_dirs[0] == "straight":
-            return "Road is straight ahead"
-        return f"Road is to the {open_dirs[0]}"
+            return lang_pack["straight"]
+        return lang_pack["single_dir"].format(d1=d_names[open_dirs[0]])
     if len(open_dirs) == 2:
-        return f"Road goes {open_dirs[0]} and {open_dirs[1]}"
-    return "Road goes straight, left, and right"
+        return lang_pack["two_dir"].format(
+            d1=d_names[open_dirs[0]],
+            d2=d_names[open_dirs[1]],
+        )
+    return lang_pack["all_dir"]
 
-def speak_text(text, lang="en"):
-    tts = gTTS(text=text, lang=lang)
+def speak_text(text, gtts_lang):
+    tts = gTTS(text=text, lang=gtts_lang)
     buf = io.BytesIO()
     tts.write_to_fp(buf)
     buf.seek(0)
     st.audio(buf, format="audio/mp3", autoplay=True)
 
-camera_photo = st.camera_input("Camera")
+camera_photo = st.camera_input(t["camera_label"])
 
 if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
@@ -75,11 +152,15 @@ if camera_photo is not None:
                 focal_length = (KNOWN_DISTANCE * KNOWN_WIDTH) / KNOWN_WIDTH
                 distance = (KNOWN_WIDTH * focal_length) / w_box
                 cls_id = int(box.cls[0])
-                label = model.names[cls_id]
-                detected_items.append(f"{label} at {int(distance)} cm")
+                raw_label = model.names[cls_id]
+                shown_obj = get_localized_object_name(raw_label, selected_lang)
+                dist_int = int(distance)
+                detected_items.append(
+                    t["object_fmt"].format(obj=shown_obj, dist=dist_int)
+                )
                 cv2.putText(
                     annotated_frame,
-                    f"{label}: {int(distance)} cm",
+                    f"{raw_label}: {dist_int} cm",
                     (int(x1), max(20, int(y1) - 10)),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.6,
@@ -87,17 +168,17 @@ if camera_photo is not None:
                     2,
                 )
 
-    road_info = detect_road_directions(frame)
+    road_info = detect_road_directions(frame, t)
 
     st.image(cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB), channels="RGB")
-    st.write("**Road:**", road_info)
+    st.write(f"**{t['road_label']}** {road_info}")
     if detected_items:
-        st.write("**Objects:**", ", ".join(detected_items))
+        st.write(f"**{t['objects_label']}** {', '.join(detected_items)}")
 
     message = road_info
     if detected_items:
-        message += ". " + ", ".join(detected_items[:3])
+        message += "। " + "। ".join(detected_items[:3])
 
     # ୧ ସେକେଣ୍ଡ୍ ଗ୍ୟାପ୍
     time.sleep(1)
-    speak_text(message, lang="en")
+    speak_text(message, t["gtts_lang"])
