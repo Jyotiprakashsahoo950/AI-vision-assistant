@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image
 import streamlit as st
+import streamlit.components.v1 as components
 from ultralytics import YOLO
 from gtts import gTTS
 
@@ -16,7 +17,7 @@ CLOSE_ALERT_CM = 60       # 60 cm ରୁ କମ୍ ଦୂରତା ଥିଲେ 
 TRANSLATIONS = {
     "ଓଡ଼ିଆ": {
         "title": "AI ଦୃଷ୍ଟି ସହାୟକ (AI Vision Assistant)",
-        "guide": "କ୍ୟାମେରା ଖୋଲି ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ସ୍ପଷ୍ଟ ଭଏସ୍‌ରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଆସିବ।",
+        "guide": "ଫୋନ୍‌ରେ କ୍ୟାମେରା ଖୋଲି Back Camera ଚୟନ କରନ୍ତୁ ଓ ଫଟୋ ନିଅନ୍ତୁ। ୧ ସେକେଣ୍ଡ୍ ପରେ ସ୍ପଷ୍ଟ ଭଏସ୍‌ରେ ରାସ୍ତା ଓ ଜିନିଷର ସୂଚନା ଆସିବ।",
         "camera_label": "କ୍ୟାମେରା - ଫଟୋ ନେବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ",
         "gtts_lang": "hi",
         "no_road": "ଆଗରେ ସ୍ପଷ୍ଟ ରାସ୍ତା ନାହିଁ",
@@ -31,10 +32,12 @@ TRANSLATIONS = {
         "objects_label": "ଚିହ୍ନଟ ଜିନିଷ",
         "nearest_label": "ସବୁଠାରୁ ପାଖ",
         "no_objects": "ଆଗରେ କୌଣସି ଜିନିଷ ଚିହ୍ନଟ ହୋଇନାହିଁ",
+        "gps_expander": "📍 Live GPS Location ଓ Emergency SOS",
+        "reset_btn": "🔄 ନୂଆ ଫଟୋ / Clear Photo",
     },
     "English": {
         "title": "AI Vision Assistant",
-        "guide": "Open the camera and take a photo. Clear voice guidance for path and nearby objects plays after 1 second.",
+        "guide": "Open the camera, switch to Back Camera on your phone, and take a photo. Voice guidance plays after 1 second.",
         "camera_label": "Camera - Click to Take Photo",
         "gtts_lang": "en",
         "no_road": "No clear road ahead",
@@ -49,10 +52,12 @@ TRANSLATIONS = {
         "objects_label": "Detected Objects",
         "nearest_label": "Nearest Object",
         "no_objects": "No objects detected ahead",
+        "gps_expander": "📍 Live GPS Location & Emergency SOS",
+        "reset_btn": "🔄 Take New Photo / Clear Photo",
     },
     "हिन्दी": {
         "title": "AI दृष्टि सहायक (AI Vision Assistant)",
-        "guide": "कैमरा खोलकर फोटो लें। 1 सेकंड बाद रास्ता और वस्तुओं की स्पष्ट आवाज सुनाई देगी।",
+        "guide": "फोन में कैमरा खोलकर Back Camera चुनें और फोटो लें। 1 सेकंड बाद रास्ता और वस्तुओं की स्पष्ट आवाज सुनाई देगी।",
         "camera_label": "कैमरा - फोटो लेने के लिए क्लिक करें",
         "gtts_lang": "hi",
         "no_road": "आगे साफ रास्ता नहीं है",
@@ -67,6 +72,8 @@ TRANSLATIONS = {
         "objects_label": "पहचानी गई वस्तुएं",
         "nearest_label": "सबसे पास",
         "no_objects": "आगे कोई वस्तु नहीं मिली",
+        "gps_expander": "📍 Live GPS Location और Emergency SOS",
+        "reset_btn": "🔄 नई फोटो / Clear Photo",
     },
 }
 
@@ -102,6 +109,49 @@ t = TRANSLATIONS[selected_lang]
 
 st.title(t["title"])
 st.caption(t["guide"])
+
+# GPS ଓ Emergency SOS Section
+with st.expander(t["gps_expander"], expanded=False):
+    components.html(
+        """
+        <div style="font-family: sans-serif; padding: 10px; border-radius: 8px; background: #1e293b; color: white;">
+            <button onclick="getLocation()" style="padding: 8px 14px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                📍 Get Current GPS Location
+            </button>
+            <p id="loc_status" style="margin-top: 8px; font-size: 14px;">Click button to fetch live GPS coordinates.</p>
+            <a id="sos_link" href="#" target="_blank" style="display: none; padding: 8px 14px; background: #dc2626; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; margin-top: 6px;">
+                🚨 Send SOS Location on WhatsApp
+            </a>
+        </div>
+
+        <script>
+        function getLocation() {
+            const status = document.getElementById("loc_status");
+            const sosLink = document.getElementById("sos_link");
+            if (!navigator.geolocation) {
+                status.innerText = "GPS is not supported by this browser.";
+                return;
+            }
+            status.innerText = "Fetching GPS location...";
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lon = position.coords.longitude.toFixed(6);
+                    const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+                    status.innerHTML = `Latitude: <b>${lat}</b>, Longitude: <b>${lon}</b><br><a href="${mapsUrl}" target="_blank" style="color: #38bdf8;">Open in Google Maps</a>`;
+                    const msg = encodeURIComponent(`Emergency! I need help. My current location: ${mapsUrl}`);
+                    sosLink.href = `https://wa.me/?text=${msg}`;
+                    sosLink.style.display = "inline-block";
+                },
+                function(error) {
+                    status.innerText = "Location permission denied or unavailable. Please allow Location access.";
+                }
+            );
+        }
+        </script>
+        """,
+        height=155,
+    )
 
 
 def get_localized_object_name(label, lang):
@@ -154,11 +204,8 @@ def speak_text(text, gtts_lang):
     st.audio(buf, format="audio/mp3", autoplay=True)
 
 
-if "camera_key_id" not in st.session_state:
-    st.session_state.camera_key_id = 0
-
-camera_key = f"vision_camera_input_{st.session_state.camera_key_id}"
-camera_photo = st.camera_input(t["camera_label"], key=camera_key)
+# ଗୋଟିଏ ସ୍ଥିର key ରଖିଲେ ଫୋନ୍‌ରେ କ୍ୟାମେରା ବାରମ୍ବାର ରିସେଟ୍ ହୋଇ front camera କୁ ଯିବ ନାହିଁ
+camera_photo = st.camera_input(t["camera_label"], key="vision_camera_main")
 
 if camera_photo is not None:
     pil_img = Image.open(camera_photo).convert("RGB")
@@ -224,10 +271,4 @@ if camera_photo is not None:
     time.sleep(1)
     speak_text(message, t["gtts_lang"])
 
-    if st.button("ନୂଆ ଫଟୋ / Reset Camera"):
-        st.session_state.camera_key_id += 1
-        st.rerun()
-
-    time.sleep(10)
-    st.session_state.camera_key_id += 1
-    st.rerun()
+    st.caption("ନୂଆ ଫଟୋ ନେବା ପାଇଁ କ୍ୟାମେରା ତଳେ ଥିବା 'Clear photo' ଉପରେ କ୍ଲିକ୍ କରନ୍ତୁ — ଏହାଦ୍ୱାରା ଆପଣଙ୍କ Back Camera ଚାଲୁ ରହିବ।")
